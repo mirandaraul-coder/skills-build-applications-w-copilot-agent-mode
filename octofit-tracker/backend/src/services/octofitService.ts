@@ -119,17 +119,20 @@ export async function getLeaderboard() {
 
   const entries = Array.from(totals.entries())
     .map(([teamId, totalPoints]) => ({
+      teamId,
       teamName: teamsById.get(teamId),
       totalPoints,
     }))
-    .filter((entry): entry is { teamName: string; totalPoints: number } => typeof entry.teamName === 'string')
+    .filter((entry): entry is { teamId: string; teamName: string; totalPoints: number } => typeof entry.teamName === 'string')
     .sort((left, right) =>
       right.totalPoints - left.totalPoints
       || left.teamName.localeCompare(right.teamName)
+      || left.teamId.localeCompare(right.teamId)
     );
 
-  return entries.map((entry, index) => ({
-    ...entry,
+  return entries.map(({ teamName, totalPoints }, index) => ({
+    teamName,
+    totalPoints,
     rank: index + 1,
   }));
 }
@@ -166,7 +169,7 @@ export async function suggestWorkouts(_userEmail: string) {
     focus = activityFocusMap[activityType];
   }
 
-  const workouts = await Workout.find({ focus }).lean();
+  const workouts = await Workout.find({ focus }).limit(1).lean();
   if (workouts.length === 0) {
     return [];
   }
